@@ -9,6 +9,7 @@ import com.salon.appointment.exception.ResourceNotFoundException;
 import com.salon.appointment.mapper.AppointmentMapper;
 import com.salon.appointment.repository.AppointmentRepository;
 import com.salon.appointment.service.AppointmentService;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,7 +30,19 @@ public class AppointmentServiceImpl implements AppointmentService {
 
 
     @Override
+    @Transactional
     public AppointmentResponse createAppointment(AppointmentRequest request) {
+
+
+        boolean exists = appointmentRepository
+                .existsByCustomerPhoneAndAppointmentDateAndAppointmentTime(
+                        request.getCustomerPhone(),
+                        request.getAppointmentDate(),
+                        request.getAppointmentTime()
+                );
+        if(exists){
+            throw new RuntimeException("Appointment already exists for this phone, date and time");
+        }
 
         Appointment appointment = AppointmentMapper.toEntity(request);
         appointment.setStatus(AppointmentStatus.PENDING);
@@ -43,6 +56,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
+
     public Page<AppointmentResponse> getAllAppointments(Pageable pageable) {
         return appointmentRepository.findAll(pageable)
                 .map(AppointmentMapper::toResponse);
@@ -57,6 +71,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
+    @Transactional
     public AppointmentResponse updateAppointment(UUID id, AppointmentRequest request) {
        Appointment appointment =  appointmentRepository.findById(id)
                 .orElseThrow(()-> new ResourceNotFoundException("This Appointment not found with this id" +id));
@@ -72,6 +87,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     @Override
+    @Transactional
     public void deleteAppointment(UUID id) {
         Appointment appointment = appointmentRepository.findById(id)
                 .orElseThrow(()->  new ResourceNotFoundException("This Id " + id + " does not exist"));
